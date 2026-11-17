@@ -1,9 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
+import type { LeakDetectionResult } from "../leak-intelligence/leak-intelligence.types";
 import {
+  buildForYouCards,
   FOR_YOU_FEED_LIMIT,
-  isForYouCardId,
   visibleForYouCards,
 } from "./for-you.cards";
 
@@ -48,7 +49,7 @@ function getSnapshot(): ForYouPreferencesSnapshot {
 function sanitizeId(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const id = value.trim();
-  if (!isForYouCardId(id)) return null;
+  if (!id || id.length > 200) return null;
   return id;
 }
 
@@ -141,16 +142,20 @@ export async function dismissForYouCard(cardId: string): Promise<void> {
   await persistDismissedIds(dismissedIds);
 }
 
-export function useForYouCards(limit = FOR_YOU_FEED_LIMIT) {
+export function useForYouCards(
+  result: LeakDetectionResult | null | undefined,
+  limit = FOR_YOU_FEED_LIMIT,
+) {
   const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
     void hydrateForYouPreferences();
   }, []);
 
+  const allCards = useMemo(() => buildForYouCards(result), [result]);
   const cards = useMemo(
-    () => visibleForYouCards(current.dismissedIds, limit),
-    [current.dismissedIds, limit],
+    () => visibleForYouCards(allCards, current.dismissedIds, limit),
+    [allCards, current.dismissedIds, limit],
   );
 
   const ignore = useCallback(async (cardId: string) => {

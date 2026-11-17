@@ -38,7 +38,7 @@ import type { TrendGrain } from "../../src/features/insights/insights-report";
 import { CUSTOM_RANGES, type CustomRange, type Period } from "../../src/features/insights/period";
 import { buildLeakStats } from "../../src/features/leak-intelligence/leak-stats";
 import { useCountUp } from "../../src/hooks/useCountUp";
-import { useLeakIntelligenceDebug } from "../../src/hooks/useLeakIntelligenceDebug";
+import { useLeakFindings } from "../../src/hooks/useLeakFindings";
 import { useInsightsReport } from "../../src/hooks/useInsightsReport";
 import { useSpendingRhythm } from "../../src/hooks/useSpendingRhythm";
 import type { RhythmSpan } from "../../src/features/dashboard/spending-rhythm";
@@ -84,8 +84,7 @@ export default function InsightsScreen() {
   const [trendIndex, setTrendIndex] = useState<number | null>(null);
   const [rhythmSpan, setRhythmSpan] = useState<RhythmSpan>("6 months");
   const rhythm = useSpendingRhythm(rhythmSpan);
-  const { cards: forYouCards, ignore: ignoreForYouCard } = useForYouCards();
-  const { colorScheme } = useColorScheme();
+    const { colorScheme } = useColorScheme();
   const palette = COLORS[colorScheme === "dark" ? "dark" : "light"];
 
   const { data, breakdown, report, loading, error, retry } = useInsightsReport(
@@ -96,7 +95,8 @@ export default function InsightsScreen() {
   );
 
   const animatedTotal = useCountUp(report?.total ?? 0);
-  const leakDetections = useLeakIntelligenceDebug(true);
+  const leakDetections = useLeakFindings(true);
+  const { cards: forYouCards, ignore: ignoreForYouCard } = useForYouCards(leakDetections.result);
   const leakStats = useMemo(() => buildLeakStats(leakDetections.result), [leakDetections.result]);
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const range = data?.range ?? null;

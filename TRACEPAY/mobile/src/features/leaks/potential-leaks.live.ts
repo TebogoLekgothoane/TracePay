@@ -111,7 +111,8 @@ export function potentialLeakFromDetection(leak: LeakDetection): PotentialLeak {
   };
 }
 
-function openLeakDetections(result: LeakDetectionResult | null | undefined): LeakDetection[] {
+/** Open, visible findings that count towards the monthly total. */
+export function openLeakDetections(result: LeakDetectionResult | null | undefined): LeakDetection[] {
   if (!result) return [];
   return result.leaks.filter((leak) => {
     if (!isVisibleLeak(leak) || !countsAsLeak(leak)) return false;

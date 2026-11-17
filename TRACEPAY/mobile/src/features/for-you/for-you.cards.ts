@@ -1,64 +1,59 @@
-import type { ForYouCard } from "./for-you.types";
+import type { LeakDetection, LeakDetectionResult } from "../leak-intelligence/leak-intelligence.types";
+import { merchantDisplayName } from "../leak-intelligence/leak-intelligence.format";
+import { openLeakDetections } from "../leaks/potential-leaks.live";
+import { resolveLogoDomainFromMerchantLabel } from "../transactions/merchant-logos";
+import type { ForYouBrand, ForYouCard } from "./for-you.types";
 
 export const FOR_YOU_FEED_LIMIT = 3;
 
-export const FOR_YOU_CARDS: readonly ForYouCard[] = [
-  {
-    id: "music-overlap",
-    title: "You're paying for 2 music apps",
-    subtitle: "Spotify and YouTube Premium. Consider cancelling one?",
-    actionLabel: "Compare & Decide",
-    href: "/leak/subscription/spotify",
-    brands: [
-      { id: "spotify", name: "Spotify", logoDomain: "spotify.com" },
-      { id: "youtube", name: "YouTube Premium", logoDomain: "youtube.com" },
-    ],
-  },
-  {
-    id: "streaming-overlap",
-    title: "You're paying for 2 streaming apps",
-    subtitle: "Netflix and Showmax. Consider cancelling one?",
-    actionLabel: "Compare & Decide",
-    href: "/leak/subscription/netflix",
-    brands: [
-      { id: "netflix", name: "Netflix", logoDomain: "netflix.com" },
-      { id: "showmax", name: "Showmax", logoDomain: "showmax.com" },
-    ],
-  },
-  {
-    id: "unused-adobe",
-    title: "Adobe Acrobat looks unused",
-    subtitle:
-      "It's still on a yearly plan at R519. Cancel before the next renewal.",
-    actionLabel: "Review plan",
-    href: "/leak/subscription/adobe",
-    brands: [{ id: "adobe", name: "Adobe Acrobat", logoDomain: "adobe.com" }],
-  },
-  {
-    id: "dstv-premium",
-    title: "You're on DSTV Premium",
-    subtitle: "R899/month. A smaller package could cut this debit.",
-    actionLabel: "Review package",
-    href: "/leak/debit",
-    brands: [{ id: "dstv", name: "DSTV Premium", logoDomain: "dstv.com" }],
-  },
-];
+const MAX_SUBTITLE_CHARS = 160;
 
-const KNOWN_IDS = new Set(FOR_YOU_CARDS.map((card) => card.id));
+function monthlyImpact(leak: LeakDetection): number {
+  const value = Number(leak.estimated_monthly_impact);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
 
-export function isForYouCardId(value: string): boolean {
-  return KNOWN_IDS.has(value);
+function shorten(text: string): string {
+  const clean = text.trim().replace(/\s+/g, " ");
+  if (clean.length <= MAX_SUBTITLE_CHARS) return clean;
+  const cut = clean.slice(0, MAX_SUBTITLE_CHARS);
+  const sentenceEnd = cut.lastIndexOf(". ");
+  return sentenceEnd > 40 ? cut.slice(0, sentenceEnd + 1) : `${cut.trimEnd()}…`;
+}
+
+function brandsFor(leak: LeakDetection): ForYouBrand[] {
+  const name = merchantDisplayName(leak.evidence ?? {});
+  const logoDomain = resolveLogoDomainFromMerchantLabel(name);
+  return name && logoDomain ? [{ id: logoDomain, name, logoDomain }] : [];
+}
+
+/**
+ * For You cards come only from the user's own open findings, biggest monthly cost first.
+ * Nothing is invented: no findings means no cards.
+ */
+export function buildForYouCards(
+  result: LeakDetectionResult | null | undefined,
+): ForYouCard[] {
+  return openLeakDetections(result)
+    .map((leak) => ({ leak, id: leak.fingerprint || leak.leak_id }))
+    .filter(({ id }) => Boolean(id))
+    .sort((a, b) => monthlyImpact(b.leak) - monthlyImpact(a.leak))
+    .map(({ leak, id }) => ({
+      id,
+      title: leak.title,
+      subtitle: shorten(leak.description),
+      actionLabel: "Review finding",
+      href: `/leak/${id}`,
+      brands: brandsFor(leak),
+    }));
 }
 
 export function visibleForYouCards(
+  cards: readonly ForYouCard[],
   dismissedIds: readonly string[],
   limit = FOR_YOU_FEED_LIMIT,
 ): ForYouCard[] {
   const dismissed = new Set(dismissedIds);
   const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
-
-  return FOR_YOU_CARDS.filter((card) => !dismissed.has(card.id)).slice(
-    0,
-    safeLimit,
-  );
+  return cards.filter((card) => !dismissed.has(card.id)).slice(0, safeLimit);
 }
