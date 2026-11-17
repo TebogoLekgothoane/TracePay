@@ -10,6 +10,12 @@ from categorisation.classifier import classify_transaction
     [
         ("TAKEALOT", "Shopping", "Takealot"),
         ("TAKEALOT.COM 4521", "Shopping", "Takealot"),
+        ("SHEIN.COM SINGAPORE SGP", "Shopping", "Shein"),
+        ("CARD PURCHASE SHEIN 4512 JOHANNESBURG", "Shopping", "Shein"),
+        ("TEMU.COM", "Shopping", "Temu"),
+        ("ALIEXPRESS.COM", "Shopping", "AliExpress"),
+        ("ZANDO", "Shopping", "Zando"),
+        ("SUPERBALIST.COM", "Shopping", "Superbalist"),
         ("MCD Green Point (0187) Cape Town", "Fast Food", "Mcdonald's"),
         ("MCD Seapoint (0465) Cape Town", "Fast Food", "Mcdonald's"),
         ("MCDONALDS WATERFRONT", "Fast Food", "Mcdonald's"),
@@ -33,13 +39,14 @@ def test_missed_merchants_are_now_recognised(description: str, category: str, me
     "description",
     [
         "TAKEALOT REFUND",
+        "SHEIN REFUND",
         "SUNSET PHARMACY REFUND",
         "STR PARKING REFUND",
     ],
 )
 def test_refunds_and_credits_are_not_treated_as_charges(description: str) -> None:
     result = classify_transaction(description, "credit")
-    assert result.rule not in {"merchant:takealot", "description:pharmacy", "description:parking"}
+    assert result.rule not in {"merchant:takealot", "merchant:online-retailer", "description:pharmacy", "description:parking"}
 
 
 @pytest.mark.parametrize("description", ["MCDONALDS", "MCDONALD'S"])

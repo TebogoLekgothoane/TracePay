@@ -2643,7 +2643,14 @@ def _irregular_candidates(
     return candidates
 
 
+# Purchases from a recognised online store. A large order there is an ordinary shop, so it is
+# never listed as an unusual transaction (and does not set the baseline for other purchases).
+ONLINE_RETAIL_RULES = frozenset({"merchant:online-retailer", "merchant:takealot"})
+
+
 def _has_reliable_irregular_category(item: FeatureTransaction) -> bool:
+    if item.categorisation.rule in ONLINE_RETAIL_RULES:
+        return False
     category = (item.categorisation.category_name or "").strip()
     if not category or category.casefold() == "other":
         return False

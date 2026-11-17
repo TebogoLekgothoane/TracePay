@@ -280,6 +280,11 @@ _RECOGNISED_MERCHANT_GROUPS: MerchantGroups = (
     ("Apple", ("APPLE", "ITUNES", "APP STORE")),
     ("Mr Price", ("MR PRICE", "MRPRICE")),
     ("Takealot", ("TAKEALOT",)),
+    ("Shein", ("SHEIN",)),
+    ("Temu", ("TEMU",)),
+    ("AliExpress", ("ALIEXPRESS", "ALI EXPRESS")),
+    ("Zando", ("ZANDO",)),
+    ("Superbalist", ("SUPERBALIST",)),
     ("Interpark", ("INTERPARK",)),
     ("CIPC", ("CIPC",)),
     ("CTICC", ("CTICC",)),
@@ -661,6 +666,13 @@ RULES: tuple[Rule, ...] = (
     Rule("merchant:foodlovers", "Groceries", 1.00, contains("FOODLOVERS", "FOOD LOVERS")),
     Rule("merchant:mr-price", "Shopping", 1.00, contains("MR PRICE", "MRPRICE")),
     Rule("merchant:takealot", "Shopping", 1.00, _outflow(contains("TAKEALOT"))),
+    # Online-only retailers: a card line from one is an online purchase, never an unknown payee.
+    Rule(
+        "merchant:online-retailer",
+        "Shopping",
+        1.00,
+        _outflow(contains("SHEIN", "TEMU", "ALIEXPRESS", "ALI EXPRESS", "ZANDO", "SUPERBALIST")),
+    ),
     Rule("merchant:wild-coast-go-karts", "Entertainment", 1.00, contains("WILD COAST GO KARTS")),
     Rule(
         "merchant:food-and-spaza",

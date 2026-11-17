@@ -120,6 +120,56 @@ def test_irregular_transaction_skips_unreliable_other_category_baselines() -> No
     assert "irregular_transaction_leak" not in _types(transactions)
 
 
+def _online_store_purchase(transaction_id: str, amount: str, when: date, rule: str, merchant: str):
+    return FeatureTransaction(
+        transaction_id=transaction_id,
+        user_id="user-a",
+        amount=Decimal(amount),
+        transaction_date=when,
+        merchant_name=merchant,
+        description=merchant,
+        transaction_type="debit",
+        categorisation=CategorisationResult(
+            category_name="Shopping",
+            category_confidence=1.0,
+            transaction_class="spending",
+            classification_confidence=1.0,
+            merchant_name=merchant,
+            rule=rule,
+        ),
+    )
+
+
+def test_large_online_store_purchase_is_not_an_unusual_transaction() -> None:
+    usual = [
+        _transaction("g-1", "100", date(2026, 7, 1), category="Shopping"),
+        _transaction("g-2", "110", date(2026, 8, 1), category="Shopping"),
+        _transaction("g-3", "90", date(2026, 9, 1), category="Shopping"),
+    ]
+    for rule, merchant in (("merchant:online-retailer", "SHEIN"), ("merchant:takealot", "TAKEALOT")):
+        order = _online_store_purchase("big", "1200", date(2026, 10, 1), rule, merchant)
+        assert "irregular_transaction_leak" not in _types([*usual, order])
+
+    # The same outlier at an ordinary shop is still listed.
+    shop = _transaction("big", "1200", date(2026, 10, 1), merchant="SOME SHOP", category="Shopping")
+    assert "irregular_transaction_leak" in _types([*usual, shop])
+
+
+def test_online_store_orders_do_not_set_the_baseline_for_other_purchases() -> None:
+    orders = [
+        _online_store_purchase(f"s-{i}", "1500", date(2026, 7 + i, 1), "merchant:online-retailer", "SHEIN")
+        for i in range(4)
+    ]
+    ordinary = [
+        _transaction("g-1", "100", date(2026, 7, 2), category="Shopping"),
+        _transaction("g-2", "110", date(2026, 8, 2), category="Shopping"),
+        _transaction("g-3", "90", date(2026, 9, 2), category="Shopping"),
+        _transaction("g-4", "900", date(2026, 10, 2), merchant="NEW SHOP", category="Shopping"),
+    ]
+    leaks = [item for item in _detect([*orders, *ordinary]).leaks if item.leak_type == "irregular_transaction_leak"]
+    assert [item.evidence["transaction_id"] for item in leaks] == ["g-4"]
+
+
 def test_inactive_recurring_payment_stays_potential() -> None:
     transactions = [
         _transaction(f"netflix-{index}", "99", when, merchant="NETFLIX", category="Subscriptions")
