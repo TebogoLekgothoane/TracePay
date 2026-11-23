@@ -28,7 +28,7 @@
   // phase 2: phone slides to the left, glow keeps turning
   const P2 = [[1050, 0], [1130, .012], [1200, .0446], [1350, .2224], [1500, .4163], [1650, .6118], [1800, .8067], [1950, .9782], [2060, .9975], [2150, 1]];
 
-  const title = $('#title'), phone = $('#phone'), glow = $('#glow'), strip = $('#strip');
+  const title = $('#title'), titleLines = $$('#title span'), phone = $('#phone'), glow = $('#glow'), strip = $('#strip');
   const hero = $('#features');
   const cStage = $('#cStage'), cTitle = $('#cTitle'), cards = $('#cards');
   const integ = $('#integ'), tp = $('#tp'), tpLeft = $('#tpLeft'), iGlow = $('#iGlow');
@@ -36,6 +36,9 @@
   const dl = $('#download'), dphL = $('#dphL'), dphR = $('#dphR');
 
   const uHeadEl = $('#uH'), uHead = $$('#uH .rti'), uCells = $$('.urow');
+  const bkRow = $('.bk-rows'), bkCards = $$('.bk');
+  const uIdx = $$('#uIdx li');
+  const deckCards = $$('.dcard'); deckCards.forEach(c => { c._s = $('.dc-shade', c); });
   uCells.forEach(c => { c._ic = $('.uic', c); c._n = $('.un', c); c._t = $('.rti', c); });
   const calcEl = $('#calc'), calcYear = $('#calcYear'), calcTicks = $$('#ticks i');
   let calcN = -1;
@@ -118,8 +121,30 @@
 
       // title: opacity 1 - p, scale 1 - .2p
       if (title.classList.contains('live')) {
-        title.style.opacity = 1 - p1;
-        title.style.transform = `perspective(700px) scale(${1 - 0.2 * p1})`;
+        if (mobile) {
+          title.style.opacity = 1 - p1;
+          title.style.transform = `perspective(700px) scale(${1 - 0.2 * p1})`;
+          titleLines.forEach(l => { l.style.transform = ''; });
+        } else {
+          /* desktop: as the phone slides right the headline slides left beside it, shrinks to fit the free
+             space and stays readable, then drifts away while the phone crosses over to the features */
+          const W = document.documentElement.clientWidth / z;
+          const widest = Math.max(...titleLines.map(l => l.offsetWidth)) || 1;
+          const s = Math.min(0.62, (W * 0.4) / widest);
+          const cx = W * 0.27 - W / 2;                                  // headline centre, left of the phone
+          const cy0 = title.offsetTop + title.offsetHeight / 2;
+          const cy = vh * 0.3 - cy0;
+          const e = ease(clamp(p1 * 1.7));          // slides over in the first part of the phone move
+          const out = ease(clamp((p1 - 0.66) / 0.24));  // then leaves before the first feature copy arrives
+          title.style.opacity = 1 - out;
+          title.style.transform =
+            `perspective(700px) translate3d(${cx * e - 60 * out}px,${cy * e - 50 * out}px,0) scale(${1 - (1 - s) * e})`;
+          // each line trails a little behind the one above it, so the three lines peel off one after another
+          titleLines.forEach((l, i) => {
+            const lp = ease(clamp(p1 * 2.2 - i * 0.24));
+            l.style.transform = `translate3d(${(1 - lp) * 70 * i}px,0,0)`;
+          });
+        }
       } else if (p1 > 0.004) {
         title.classList.add('live');
       }
@@ -187,6 +212,44 @@
       });
     }
 
+    /* what-TracePay-can-uncover deck: each card sinks back (shrinks, tilts, dims) as the next one covers it */
+    if (deckCards.length) {
+      const on = innerWidth > 900 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      deckCards.forEach((c, i) => {
+        const nx = deckCards[i + 1];
+        let p = 0;
+        if (on && nx) {
+          const f = c.getBoundingClientRect().height / c.offsetHeight || 1;
+          const pitch = (c.offsetHeight + parseFloat(getComputedStyle(c).marginBottom)) * f;
+          p = clamp(1 - (nx.getBoundingClientRect().top - c.getBoundingClientRect().top) / pitch);
+        }
+        const e = ease(p);
+        c.style.transform = on ? `perspective(1400px) translate3d(0,${e * 18}px,0) rotateX(${e * 18}deg) scale(${1 - e * 0.1})` : '';
+        c._s.style.opacity = on ? e * 0.55 : 0;
+      });
+      let act = 0;
+      deckCards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * 0.5) act = i; });
+      uIdx.forEach((li, i) => li.classList.toggle('on', i === act));
+    }
+    /* banks: cards flip in as the section arrives (staggered across the row) and curve toward the middle,
+       while the marquee keeps drifting sideways */
+    if (bkRow) {
+      const rr = bkRow.getBoundingClientRect();
+      if (rr.bottom > -200 && rr.top < innerHeight + 200) {
+        const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const p = clamp((vh * 0.96 - rr.top / z) / (vh * 0.5));
+        const half = rr.width / 2, curve = innerWidth < 900 ? 34 : 52;
+        bkCards.forEach(c => {
+          if (!motion) { c.style.removeProperty('--ry'); c.style.opacity = ''; return; }
+          const r = c.getBoundingClientRect();
+          const u = clamp(((r.left + r.width / 2 - rr.left) - half) / half, -1.3, 1.3);
+          const f = clamp((u + 1) / 2);
+          const q = ease(clamp(p * 1.7 - f * 0.7));
+          const ry = -u * Math.abs(u) * curve + (1 - q) * 180;
+          c.style.setProperty('--ry', ry.toFixed(1) + 'deg');
+        });
+      }
+    }
     /* the story line: twelve months fill in and the yearly figure steps up with them */
     {
       const top = calcEl.getBoundingClientRect().top / z;
@@ -215,6 +278,11 @@
       }
     }
   }
+
+  /* the banks marquee drifts on its own, so keep the card curve updating while it is on screen */
+  let bkLive = false;
+  const bkTick = () => { if (!bkLive) return; frame(); requestAnimationFrame(bkTick); };
+  if (bkRow && 'IntersectionObserver' in window) new IntersectionObserver(en => { const v = en[0].isIntersecting; if (v && !bkLive) { bkLive = true; bkTick(); } else if (!v) bkLive = false; }).observe(bkRow);
 
   let ticking = false;
   const onScroll = () => {
