@@ -142,7 +142,8 @@
           // each line trails a little behind the one above it, so the three lines peel off one after another
           titleLines.forEach((l, i) => {
             const lp = ease(clamp(p1 * 2.2 - i * 0.24));
-            l.style.transform = `translate3d(${(1 - lp) * 70 * i}px,0,0)`;
+            // zero at rest and when settled, a small stagger only in between (centred lines at scroll 0)
+            l.style.transform = `translate3d(${4 * lp * (1 - lp) * 70 * i}px,0,0)`;
           });
         }
       } else if (p1 > 0.004) {
@@ -304,23 +305,6 @@
     frame();
   }, { once: true });
 
-
-  /* ---- light / dark toggle ---- */
-  (() => {
-    const btn = $('#themeToggle'), root = document.documentElement;
-    const apply = (t, animate) => {
-      if (animate) { root.classList.add('theme-anim'); clearTimeout(apply._t); apply._t = setTimeout(() => root.classList.remove('theme-anim'), 480); }
-      root.dataset.theme = t;
-      btn.setAttribute('aria-checked', String(t === 'light'));
-      btn.setAttribute('aria-label', t === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
-    };
-    apply(root.dataset.theme === 'light' ? 'light' : 'dark', false);
-    btn.addEventListener('click', () => {
-      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-      apply(next, true);
-      try { localStorage.setItem('tp-theme', next); } catch (e) {}
-    });
-  })();
 
   /* ---- liquid-glass lens: build the radial displacement map (R,G = x,y shift) once ---- */
   (() => {

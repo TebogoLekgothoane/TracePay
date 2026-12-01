@@ -270,7 +270,7 @@ h2,.gt{font-size:54px;line-height:54px;letter-spacing:-2.16px}
 .dl{overflow:clip}
 
 /* ================= FOOTER ================= */
-.footer{position:relative;height:calc(100 * var(--vh));min-height:768px;overflow:clip;z-index:2;background:#000000}
+.footer{position:relative;height:580px;overflow:clip;z-index:2;background:#000000}
 .f-content{position:absolute;left:64px;right:64px;top:0;height:608px}
 .f-top{display:flex;justify-content:space-between;padding-top:100px}
 .f-logo{display:flex;align-items:center;gap:7px;height:24px}
@@ -344,7 +344,7 @@ h2,.gt{font-size:54px;line-height:54px;letter-spacing:-2.16px}
   .mock{position:relative;left:auto;margin:0 auto;transform:scale(.62);transform-origin:50% 0;height:260px;margin-left:auto}
   .dl-action{position:relative;top:auto;margin-top:0;padding:0 20px}
   .dl-glow{display:none}
-  .footer{height:auto;min-height:560px;padding-bottom:20px}
+  .footer{height:auto;min-height:0;padding-bottom:20px}
   .f-content{position:relative;left:auto;right:auto;height:auto;margin:0 20px;padding-bottom:30px}
   .f-top{padding-top:70px;flex-direction:column;gap:32px}
   .f-links{align-items:flex-start}
@@ -968,21 +968,50 @@ html[data-theme="light"] .u-idx li{color:#8a82b0;border-left-color:rgba(14,11,29
 html[data-theme="light"] .u-idx li.on{color:#0e0b1d;border-left-color:#5A3B8C}
 html[data-theme="light"] .u-idx li.on span{color:#5A3B8C}
 
-/* ---- download section: the app screens shown in the app's light theme ---- */
-.dl .ap{--card:#ffffff;--muted:#EDE9FE;--mfg:#6B7280;--primary:#7C3AED;--grad:linear-gradient(135deg,#7C3AED,#A855F7);background:#F7F6FB;color:#111827}
-.dl .ap::before{background:#F7F6FB}
-.dl .ap .sb .lv{filter:invert(1)}
-.dl .ap-btn.line{background:rgba(124,58,237,.1)}
-.dl .ap-dim{background:rgba(17,24,39,.28)}
-.dl .ap-sheet{background:#ffffff;box-shadow:0 -6px 18px rgba(17,24,39,.14)}
-.dl .ap-grab{background:rgba(17,24,39,.16)}
-.dl .ap-inp{background:#F3F4F6;color:#9CA3AF}
-.dl .ap-inp .ph{color:#9CA3AF}
-.dl .ap-inp .pre{color:#4B5563}
-.dl .ap-or i{background:#E5E7EB}
-.dl .ap-dots i{background:rgba(124,58,237,.22)}
+/* ---- download section: the app screens follow the system theme (dark by default, light when the system is light) ---- */
+html[data-theme="light"] .dl .ap{--card:#ffffff;--muted:#EDE9FE;--mfg:#6B7280;--primary:#7C3AED;--grad:linear-gradient(135deg,#7C3AED,#A855F7);background:#F7F6FB;color:#111827}
+html[data-theme="light"] .dl .ap::before{background:#F7F6FB}
+html[data-theme="light"] .dl .ap .sb .lv{filter:invert(1)}
+html[data-theme="light"] .dl .ap-btn.line{background:rgba(124,58,237,.1)}
+html[data-theme="light"] .dl .ap-dim{background:rgba(17,24,39,.28)}
+html[data-theme="light"] .dl .ap-sheet{background:#ffffff;box-shadow:0 -6px 18px rgba(17,24,39,.14)}
+html[data-theme="light"] .dl .ap-grab{background:rgba(17,24,39,.16)}
+html[data-theme="light"] .dl .ap-inp{background:#F3F4F6;color:#9CA3AF}
+html[data-theme="light"] .dl .ap-inp .ph{color:#9CA3AF}
+html[data-theme="light"] .dl .ap-inp .pre{color:#4B5563}
+html[data-theme="light"] .dl .ap-or i{background:#E5E7EB}
+html[data-theme="light"] .dl .ap-dots i{background:rgba(124,58,237,.22)}
 
 /* ---- hero headline: stays fully readable (no fade-out at the bottom) and can slide to the side ---- */
 .title .l2{background-image:linear-gradient(180deg,#C9C2E3 0%,#A08AD8 55%,#8E95FF 100%)}
 .title span{will-change:transform}
 html[data-theme="light"] .title .l2{background-image:linear-gradient(180deg,#5A3B8C 0%,#7C6CFF 100%)}
+
+/* ---- statement lens: brand-led colours (violet for leaks, teal for subscriptions) instead of red and blue ---- */
+.sl.leak,.mr.leak{border-left-color:#8B5CF6}
+.mr.leak{background:linear-gradient(90deg,rgba(139,92,246,.16),transparent 75%)}
+.mr.sub{border-left-color:#14B8A6;background:linear-gradient(90deg,rgba(20,184,166,.15),transparent 75%)}
+.lens-in .mr .yr{background:linear-gradient(135deg,#8B5CF6,#C026D3);box-shadow:0 2px 8px rgba(139,92,246,.35)}
+.lens-in .mr.sub .yr{background:linear-gradient(135deg,#14B8A6,#0EA5E9);box-shadow:0 2px 8px rgba(20,184,166,.35)}
+.lens-in .mr.leak .mamt{color:#C4A8FF}
+html[data-theme="light"] .mr.leak .mamt,html[data-theme="light"] .lens-in .mr.leak .mamt{color:#6D28D9}
+
+/* cards: no borders */
+.ucell,.bk,.dcard,.flogo,.dc-find,.umini,.stmt2,.amount,.tiles div{border:0}
+
+/* statement lens: purple palette (white pill for subscriptions, solid violet for leaks) */
+.mr.sub{border-left-color:#8B5CF6;background:linear-gradient(90deg,rgba(139,92,246,.10),transparent 75%)}
+.mr.leak{border-left-color:#7A1FF0;background:linear-gradient(90deg,rgba(122,31,240,.38),rgba(122,31,240,.12) 80%)}
+.lens-in .mr .yr{background:#7A1FF0;color:#fff;box-shadow:0 2px 10px rgba(122,31,240,.45)}
+.lens-in .mr.sub .yr{background:#fff;color:#4B1D96;box-shadow:0 2px 10px rgba(255,255,255,.25)}
+.lens-in .mr.leak .mamt{color:#fff}
+html[data-theme="light"] .lens-in .mr.sub .yr{box-shadow:0 2px 10px rgba(42,30,77,.25)}
+html[data-theme="light"] .lens-in .mr.leak .mamt{color:#4B1D96}
+
+/* ---- tighter vertical rhythm: no dead space between sections or in the footer ---- */
+.banks,.banks{padding:56px 0 40px}
+.footer{height:auto;min-height:0;padding-bottom:16px}
+.f-content{position:relative;left:auto;right:auto;top:auto;height:auto;margin:0 64px;padding-bottom:0}
+.f-top{padding-top:36px}
+.f-legal{position:relative;top:auto;margin-top:28px}
+@media (max-width:900px){.f-content{margin:0 20px}.f-top{padding-top:28px;gap:20px}.banks{padding:44px 0 32px}}
