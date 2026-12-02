@@ -1029,3 +1029,7 @@ html[data-theme="light"] .lens-in .mr.leak .mamt{color:#4B1D96}
   .dc-bg{width:200px;height:200px;right:-50px}
 }
 @media (max-width:380px){.dcard{padding:18px}.dc-amt small{display:block;white-space:normal}}
+
+/* opt out of forced dark mode (Samsung Internet night mode etc.): the page already themes itself */
+:root{color-scheme:dark}
+html[data-theme="dark"]{color-scheme:dark}
