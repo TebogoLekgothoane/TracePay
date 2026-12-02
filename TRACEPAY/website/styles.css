@@ -1041,3 +1041,7 @@ html.sbrowser .title .l3,html.sbrowser .gw{color:#9199FF}
 html.sbrowser .gw2 span{color:#fff}
 html[data-theme="light"].sbrowser .gt span,html[data-theme="light"].sbrowser .title .l1,html[data-theme="light"].sbrowser .gw2 span{color:#2A1E4D}
 html[data-theme="light"].sbrowser .title .l2,html[data-theme="light"].sbrowser .title .l3,html[data-theme="light"].sbrowser .gw{color:#5A3B8C}
+
+/* upcoming payments: merchant logos */
+.ap-uc-h i{overflow:hidden;background:#fff}
+.ap-uc-h i img{width:100%;height:100%;object-fit:cover;display:block}
