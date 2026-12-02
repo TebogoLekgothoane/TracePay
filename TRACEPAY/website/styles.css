@@ -1015,3 +1015,17 @@ html[data-theme="light"] .lens-in .mr.leak .mamt{color:#4B1D96}
 .f-top{padding-top:36px}
 .f-legal{position:relative;top:auto;margin-top:28px}
 @media (max-width:900px){.f-content{margin:0 20px}.f-top{padding-top:28px;gap:20px}.banks{padding:44px 0 32px}}
+
+/* ---- uncover: mobile fit (cards must never be wider than the screen) ---- */
+@media (max-width:900px){
+  .uwrap{grid-template-columns:minmax(0,1fr);width:calc(100% - 32px);gap:24px}
+  .deck,.dcard,.dc-l,.dc-r{min-width:0;max-width:100%}
+  .dcard{grid-template-columns:minmax(0,1fr)}
+  .dc-r{padding:16px}
+  .dc-find{max-width:100%;min-width:0;padding:12px;gap:10px}
+  .dc-ic{width:36px;height:36px}
+  .dc-fm b{font-size:13px;overflow-wrap:anywhere}
+  .dc-amt b{font-size:16px}
+  .dc-bg{width:200px;height:200px;right:-50px}
+}
+@media (max-width:380px){.dcard{padding:18px}.dc-amt small{display:block;white-space:normal}}
