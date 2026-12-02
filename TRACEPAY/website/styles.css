@@ -1033,3 +1033,11 @@ html[data-theme="light"] .lens-in .mr.leak .mamt{color:#4B1D96}
 /* opt out of forced dark mode (Samsung Internet night mode etc.): the page already themes itself */
 :root{color-scheme:dark}
 html[data-theme="dark"]{color-scheme:dark}
+
+/* Samsung Internet: its night mode recolours gradient-clipped text, so use plain solid colours there */
+html.sbrowser .gt span,html.sbrowser .gw,html.sbrowser .gw2 span,html.sbrowser .title span{background-image:none!important;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;color:#C9C2E3;will-change:auto}
+html.sbrowser .title .l2{color:#A08AD8}
+html.sbrowser .title .l3,html.sbrowser .gw{color:#9199FF}
+html.sbrowser .gw2 span{color:#fff}
+html[data-theme="light"].sbrowser .gt span,html[data-theme="light"].sbrowser .title .l1,html[data-theme="light"].sbrowser .gw2 span{color:#2A1E4D}
+html[data-theme="light"].sbrowser .title .l2,html[data-theme="light"].sbrowser .title .l3,html[data-theme="light"].sbrowser .gw{color:#5A3B8C}
