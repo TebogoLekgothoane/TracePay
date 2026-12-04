@@ -375,7 +375,6 @@ h2,.gt{font-size:54px;line-height:54px;letter-spacing:-2.16px}
 .flogo img{display:block;max-height:34px;max-width:170px;width:auto;height:auto}
 /* shown only until a logo file is added */
 .flogo figcaption{font-size:15px;font-weight:600;letter-spacing:-.3px;color:#ffffff}
-.flogo:has(img) figcaption{display:none}
 .fx{color:#8a80b2;font-size:18px}
 @media (max-width:900px){
   .dl{height:auto;padding-bottom:50px}
@@ -384,14 +383,14 @@ h2,.gt{font-size:54px;line-height:54px;letter-spacing:-2.16px}
   .fx{display:none}
 }
 
-/* GenesisBloc: its diamond mark (navy on transparent) turned white for the dark page, with the name beside it */
-.flogo.mark{gap:12px}
-.flogo.mark img{height:30px;width:auto;filter:brightness(0) invert(1)}
-.flogo.mark:has(img) figcaption{display:block}
-.flogo:not(.mark) img{max-height:44px}
-/* Cortex Hub logo has wide transparent margins: enlarge it and let the box crop them */
-.flogo:not(.mark){overflow:hidden;min-width:200px;padding:0}
-.flogo:not(.mark) img{max-height:none;max-width:none;height:118px;margin:-31px 0}
+/* funding logos: dark-page version by default, light-page version swapped in under the light theme */
+.flogo{min-width:0;padding:0 26px;height:64px}
+.flogo img{max-height:none;max-width:none;width:auto}
+.flogo.fih img{height:36px}
+.flogo.cortex img{height:34px}
+.flogo .lg-light{display:none}
+html[data-theme="light"] .flogo .lg-light{display:block}
+html[data-theme="light"] .flogo .lg-dark{display:none}
 
 /* "leak" cards: what TracePay surfaces, shown as a yearly cost (replaces the payment cards) */
 .face.lk{display:flex;flex-direction:column;padding:22px 20px 20px}
@@ -687,8 +686,6 @@ html[data-theme="light"] .gbtn.ghost span{background:transparent;color:#0E0B1D;b
 html[data-theme="light"] .gbtn.ghost:hover span{box-shadow:inset 0 0 0 1px #0E0B1D}
 /* funding */
 html[data-theme="light"] .fund-line b,html[data-theme="light"] .flogo figcaption{color:#0E0B1D}
-html[data-theme="light"] .flogo.mark img{filter:none}
-html[data-theme="light"] .flogo:not(.mark) img{filter:invert(1)}
 /* footer */
 html[data-theme="light"] .footer{background:radial-gradient(70% 60% at 50% 100%,rgba(139,124,199,.22),transparent 70%),#F4F1FB}
 html[data-theme="light"] .f-links b,html[data-theme="light"] .f-links a:hover{color:#0E0B1D}
@@ -1049,3 +1046,8 @@ html[data-theme="light"].sbrowser .title .l2,html[data-theme="light"].sbrowser .
 /* leak breakdown cards: logo row under the change, as in the app */
 .ap-cat-l{display:flex;gap:3px;margin-top:6px}
 .ap-cat-l img{width:11px;height:11px;border-radius:50%;object-fit:contain;background:rgba(255,255,255,.06)}
+
+/* logos and icons sit directly on the card: no tinted tile behind them */
+.dc-ic{background:none;width:auto;height:auto;border-radius:0}
+.dc-ic svg{width:26px;height:26px}
+.flogo,html[data-theme="light"] .flogo{background:none;box-shadow:none;border:0;padding:0 10px}
