@@ -491,6 +491,9 @@ RULES: tuple[Rule, ...] = (
             "INSUFFICIENT FUNDS CHARGE",
             "NSF FEE",
             "NSF CHARGE",
+            # Failed-collection charges printed without the word "fee".
+            "NO FUNDS ALERT",
+            "INS FUNDS",
             "LIMIT EXCEEDED FEE",
             "SERVICE FEE",
             "BANK FEE",

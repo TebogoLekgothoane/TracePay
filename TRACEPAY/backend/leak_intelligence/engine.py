@@ -1304,6 +1304,8 @@ def _fee_subtype(transaction: FeatureTransaction) -> str | None:
     # the bank's, so it is typed by the failure, not the merchant.
     if "UNSUCCESSFUL" in description and "INSUFFICIENT FUNDS" in description:
         return "insufficient_funds"
+    if "NO FUNDS ALERT" in description or "INS FUNDS" in description:
+        return "insufficient_funds"
     if "CARD REPLACEMENT" in description or "REPLACEMENT CARD" in description:
         return "card_replacement"
     if "VAS" in description.split() and "FEE" in description:

@@ -30,6 +30,36 @@ def test_explicit_fee_descriptions_are_bank_fees(description: str) -> None:
     assert result.rule == "description:service-fee"
 
 
+@pytest.mark.parametrize(
+    "description",
+    ["NO FUNDS ALERT SMS", "MDS M/C IN 0828 1425 INS FUNDS"],
+)
+def test_failed_collection_charges_are_bank_fees(description: str) -> None:
+    result = classify_transaction(description, "debit")
+    assert result.transaction_class == "bank_fee"
+    assert result.category_name == "Bank Fees"
+
+
+def test_failed_collection_charges_reach_the_insufficient_funds_finding() -> None:
+    fees = [
+        ("2026-07-11", "NO FUNDS ALERT SMS"),
+        ("2026-07-16", "NO FUNDS ALERT SMS"),
+        ("2026-08-04", "NO FUNDS ALERT SMS"),
+        ("2026-08-12", "NO FUNDS ALERT SMS"),
+        ("2026-08-31", "MDS M/C IN 0828 1425 INS FUNDS"),
+        ("2026-08-31", "MDS M/C IN 0828 1427 INS FUNDS"),
+        ("2026-09-18", "NO FUNDS ALERT SMS"),
+    ]
+    transactions = [
+        _classified(f"nf-{index}", "10.00", date.fromisoformat(day), description)
+        for index, (day, description) in enumerate(fees)
+    ]
+    snapshot = build_financial_features("user-a", transactions)
+    leaks = detect_leaks(snapshot, analyze_behaviour(snapshot)).leaks
+    focuses = [leak.evidence.get("finding_focus") for leak in leaks]
+    assert "insufficient_funds_charges" in focuses
+
+
 def test_immediate_payment_without_a_fee_stays_person_to_person() -> None:
     result = classify_transaction("IMMEDIATE PAYMENT TO J MAPHOSA", "debit")
     assert result.transaction_class == "person_to_person"

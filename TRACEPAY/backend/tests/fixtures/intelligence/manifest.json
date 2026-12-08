@@ -967,6 +967,20 @@
         "leak_type": "coffee_spending_leak"
       },
       "enforce_expectation": true
+    },
+    {
+      "scenario_id": "FI-032-even-daily-spending",
+      "fi_id": "FI-032",
+      "name": "Even daily spending",
+      "case_kind": "negative",
+      "family": "behaviour",
+      "summary": "The same spend every day of the week should not show a weekend spike.",
+      "transactions_file": "scenarios/FI-032-even-daily-spending.json",
+      "expected": {
+        "detected": false,
+        "behavior_type": "weekend_spending_pattern"
+      },
+      "enforce_expectation": true
     }
   ]
 }
