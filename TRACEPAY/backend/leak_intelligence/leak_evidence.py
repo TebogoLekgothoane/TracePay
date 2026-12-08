@@ -241,6 +241,14 @@ def _escalation_rows(
 
 def _select(leak: LeakDetection, transactions: list[FeatureTransaction]) -> Selected:
     evidence = leak.evidence
+    if leak.leak_type == "bank_fee_leak" and evidence.get("finding_focus") == "low_balance_debit_days":
+        pulls = {str(i) for i in evidence.get("pull_transaction_ids") or []}
+        fees = {str(i) for i in evidence.get("fee_transaction_ids") or []}
+        return [
+            (item, "fee" if item.transaction_id in fees else "payment")
+            for item in transactions
+            if item.transaction_id in pulls | fees
+        ]
     if leak.leak_type == "bank_fee_leak":
         return _fee_rows(evidence.get("finding_focus"), transactions)
     if leak.leak_type == "recurring_transfer_leak":

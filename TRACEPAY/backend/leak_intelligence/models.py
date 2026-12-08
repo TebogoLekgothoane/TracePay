@@ -438,6 +438,25 @@ class PersonPaymentCandidate(BaseModel):
     amount_stable: bool
 
 
+class LowBalanceEpisode(BaseModel):
+    """A run of days on which the printed running balance went below zero.
+
+    Built only from balances the statement itself prints. The debits on the first
+    day are what the balance was under when it fell; they are not claimed to be
+    the cause. Fees are counted only when they are borrowing or failed-payment
+    charges within a few days of the episode.
+    """
+
+    start: date
+    end: date
+    lowest_balance: Decimal
+    lowest_balance_date: date
+    pull_transaction_ids: list[str]
+    pull_amounts: list[Decimal]
+    fee_transaction_ids: list[str]
+    fee_total: Decimal
+
+
 class PenaltyFeeCandidate(BaseModel):
     """Penalty charges a provider (not the bank) put on the statement.
 
@@ -572,6 +591,7 @@ class FinancialFeatureSnapshot(BaseModel):
         default_factory=list
     )
     penalty_fee_candidates: list[PenaltyFeeCandidate] = Field(default_factory=list)
+    low_balance_episodes: list[LowBalanceEpisode] = Field(default_factory=list)
     person_payment_candidates: list[PersonPaymentCandidate] = Field(default_factory=list)
     # Sanitised statement-import quality; never includes file content or descriptions.
     statement_import_quality: list[StatementImportQuality] = Field(default_factory=list)

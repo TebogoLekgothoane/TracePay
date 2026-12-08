@@ -96,6 +96,7 @@ def detect_leaks(
         *_short_term_lender_leaks(snapshot, _claimed_credit_merchants(snapshot)),
         *_pass_through_leaks(snapshot),
         *_penalty_fee_leaks(snapshot),
+        *_low_balance_leaks(snapshot),
         *_recurring_transfer_leaks(snapshot),
         *_inactive_recurring_leaks(snapshot, near_misses),
         *_irregular_transaction_leaks(snapshot),
@@ -3728,6 +3729,94 @@ def _penalty_fee_leaks(snapshot: FinancialFeatureSnapshot) -> list[LeakDetection
             )
         )
     return findings
+
+
+# An overdrawn balance this deep, or any borrowing fee beside it, is worth raising once.
+LOW_BALANCE_RAISE_DEPTH = Decimal("50")
+LOW_BALANCE_MEDIUM_DEPTH = Decimal("100")
+
+
+def _low_balance_leaks(snapshot: FinancialFeatureSnapshot) -> list[LeakDetection]:
+    """One finding tying the days the balance went below zero to the debits and fees there.
+
+    Everything comes from balances the statement prints. It says what the balance
+    was and what left that day; it does not say why the money was short.
+    """
+    episodes = snapshot.low_balance_episodes
+    if not episodes:
+        return []
+    deepest = min(episode.lowest_balance for episode in episodes)
+    fee_total = sum((episode.fee_total for episode in episodes), Decimal("0"))
+    if not (
+        deepest <= -LOW_BALANCE_RAISE_DEPTH or fee_total > 0 or len(episodes) >= 2
+    ):
+        return []
+    count = len(episodes)
+    confidence = leak_confidence(
+        support=None,
+        observation_count=count,
+        pattern_strength=Decimal("0.85"),
+        ceiling=Decimal("0.85"),
+    )
+    if confidence is None:
+        return []
+    worst = max(episodes, key=lambda episode: -episode.lowest_balance)
+    pulls = ", ".join(format_zar(amount) for amount in worst.pull_amounts[:3])
+    when = worst.lowest_balance_date.strftime("%d %b").lstrip("0")
+    description = (
+        f"Your balance went below zero on {count} occasion{'s' if count != 1 else ''}"
+        f". The lowest was {format_zar(-worst.lowest_balance)} overdrawn on {when}"
+        + (f", the day debits of {pulls} left the account" if pulls else "")
+        + "."
+    )
+    if fee_total > 0:
+        description += f" {format_zar(fee_total)} of borrowing or failed-payment charges followed."
+    description += (
+        " The statement shows the balance and what left, not why the money was short."
+    )
+    transaction_ids = [
+        tid for episode in episodes for tid in episode.pull_transaction_ids
+    ]
+    fee_ids = [tid for episode in episodes for tid in episode.fee_transaction_ids]
+    severity = (
+        "medium"
+        if count >= 2 and deepest <= -LOW_BALANCE_MEDIUM_DEPTH
+        else "low"
+    )
+    return [
+        _leak(
+            snapshot=snapshot,
+            leak_type="bank_fee_leak",
+            subject="low_balance_debit_days",
+            title="Balance went below zero when debits were collected",
+            description=description,
+            monthly_impact=fee_total,
+            annual_impact=None,
+            impact_kind="one_time",
+            confidence=confidence,
+            severity=severity,
+            evidence={
+                "finding_focus": "low_balance_debit_days",
+                "finding_kind": "potential_leak",
+                "episode_count": count,
+                "episode_dates": [
+                    {"start": e.start.isoformat(), "end": e.end.isoformat()} for e in episodes
+                ],
+                "lowest_balance": deepest,
+                "lowest_balance_date": worst.lowest_balance_date,
+                "pull_transaction_ids": transaction_ids,
+                "pull_amounts": [a for e in episodes for a in e.pull_amounts],
+                "fee_transaction_ids": fee_ids,
+                "borrowing_fee_total": fee_total,
+                "observed_total_paid": fee_total,
+                "observation_count": count,
+                "first_observed_date": episodes[0].start,
+                "last_observed_date": episodes[-1].end,
+            },
+            behaviour_ids=[],
+            feature_refs=["low_balance_episodes"],
+        )
+    ]
 
 
 def _coffee_spending_leaks(

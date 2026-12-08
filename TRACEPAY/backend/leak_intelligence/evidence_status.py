@@ -27,6 +27,7 @@ _EXPLICIT_FEE_FOCUS = frozenset(
         "interest_charges",
         "overdraft_fee_pattern",
         "insufficient_funds_charges",
+        "low_balance_debit_days",
         "monthly_banking_fee_trend",
         "recurring_merchant_fee_change",
     }

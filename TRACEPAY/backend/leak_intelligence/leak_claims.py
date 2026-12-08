@@ -206,6 +206,19 @@ class _BankFee(_Builder):
         focus = evidence.get("finding_focus")
         label = _FEE_LABELS.get(focus, "bank fee") if isinstance(focus, str) else "bank fee"
         facts: list[ConfirmedFact] = []
+        if focus == "low_balance_debit_days":
+            lowest = _dec(evidence.get("lowest_balance"))
+            count = evidence.get("episode_count")
+            if lowest is not None and isinstance(count, int):
+                facts.append(
+                    ConfirmedFact(
+                        text=(
+                            f"Your statement shows the balance below zero on {count} "
+                            f"occasion{'s' if count != 1 else ''}, as low as {_money(lowest)}."
+                        ),
+                        figures={"lowest_balance": str(lowest), "occasions": count},
+                    )
+                )
         rows = _rows(leak, "fee", "failed_attempt_fee")
         fact = _rows_fact(
             f"the {label}" if label != "bank fee" else "bank fees",
@@ -266,6 +279,24 @@ class _BankFee(_Builder):
                         "Whether the collections were expected.",
                     ],
                     check="Compare the dates of these fees with your payday and debit order dates.",
+                )
+            ]
+        if focus == "low_balance_debit_days":
+            return [
+                PossibleLeak(
+                    text=(
+                        "A debit order or card payment can fail, or push you into a costly "
+                        "overdraft, when the balance is this low. Moving collection dates to "
+                        "just after payday, or keeping a buffer until they clear, usually avoids it."
+                    ),
+                    cannot_see=[
+                        "Whether the account has an overdraft limit and what it costs.",
+                        "When your income arrives and whether the debit dates can be moved.",
+                    ],
+                    check=(
+                        "Compare the dates in this finding with your payday, then ask the "
+                        "providers or your bank to move any collection that lands before it."
+                    ),
                 )
             ]
         if focus in {"interest_charges", "overdraft_fee_pattern"}:

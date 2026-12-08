@@ -33,6 +33,7 @@ from .models import (
     FinancialFeatureSnapshot,
     IncomeFeatures,
     IrregularCandidate,
+    LowBalanceEpisode,
     PassThroughEvent,
     MerchantFeature,
     MonthlyFeature,
@@ -199,11 +200,90 @@ def build_financial_features(
         trial_conversion_candidates=trial_conversion_candidates(active),
         unidentified_recurring_candidates=unidentified_recurring_candidates(active),
         penalty_fee_candidates=penalty_fee_candidates(active),
+        low_balance_episodes=_low_balance_episodes(active),
         person_payment_candidates=person_payment_candidates(active),
         statement_import_quality=qualities,
         import_ids_by_month=import_ids_by_month,
         account_observation_end=dict(account_observation_end or {}),
     )
+
+
+# Debits smaller than this are fees and small purchases, not what empties an account.
+LOW_BALANCE_MIN_PULL = Decimal("20")
+LOW_BALANCE_MAX_PULLS = 5
+# Borrowing and failed-payment charges this close to an episode are tied to it.
+LOW_BALANCE_FEE_WINDOW_DAYS = 3
+_LOW_BALANCE_FEE_SUBTYPES = frozenset({"insufficient_funds", "overdraft", "interest"})
+
+
+def _low_balance_episodes(active: list[FeatureTransaction]) -> list[LowBalanceEpisode]:
+    """Runs of days on which the statement's own running balance was below zero.
+
+    The order of rows within one day is not trusted, so a day counts as overdrawn
+    when any balance printed for it is below zero. Rows without a printed balance
+    are ignored; a statement that prints none yields no episodes. Balances are
+    tracked per account, since each account has its own.
+    """
+    by_account: dict[str, list[FeatureTransaction]] = defaultdict(list)
+    for item in active:
+        if item.balance is not None and item.transaction_date is not None:
+            by_account[item.account_id or ""].append(item)
+    episodes: list[LowBalanceEpisode] = []
+    for rows in by_account.values():
+        by_day: dict[date, list[FeatureTransaction]] = defaultdict(list)
+        for item in rows:
+            by_day[item.transaction_date].append(item)  # type: ignore[index]
+        # Balances print only on days with activity, so an overdrawn stretch lasts
+        # until a later day prints a balance that is not below zero.
+        groups: list[list[date]] = []
+        current: list[date] = []
+        for day in sorted(by_day):
+            if min(i.balance for i in by_day[day]) < 0:  # type: ignore[type-var]
+                current.append(day)
+            elif current:
+                groups.append(current)
+                current = []
+        if current:
+            groups.append(current)
+        for group in groups:
+            start, end = group[0], group[-1]
+            lowest, lowest_day = min(
+                (min(i.balance for i in by_day[day]), day) for day in group  # type: ignore[type-var]
+            )
+            pulls = sorted(
+                (
+                    item
+                    for item in by_day[start]
+                    if item.transaction_type == "debit"
+                    and item.categorisation.transaction_class != "bank_fee"
+                    and amount_of(item) >= LOW_BALANCE_MIN_PULL
+                ),
+                key=lambda item: (-amount_of(item), item.transaction_id),
+            )[:LOW_BALANCE_MAX_PULLS]
+            window_start = start - timedelta(days=LOW_BALANCE_FEE_WINDOW_DAYS)
+            window_end = end + timedelta(days=LOW_BALANCE_FEE_WINDOW_DAYS)
+            fees = [
+                item
+                for item in active
+                if item.transaction_date is not None
+                and window_start <= item.transaction_date <= window_end
+                and item.transaction_type == "debit"
+                and (item.account_id or "") == (rows[0].account_id or "")
+                and _fee_subtype(item) in _LOW_BALANCE_FEE_SUBTYPES
+            ]
+            episodes.append(
+                LowBalanceEpisode(
+                    start=start,
+                    end=end,
+                    lowest_balance=lowest,  # type: ignore[arg-type]
+                    lowest_balance_date=lowest_day,
+                    pull_transaction_ids=[item.transaction_id for item in pulls],
+                    pull_amounts=[amount_of(item) for item in pulls],
+                    fee_transaction_ids=[item.transaction_id for item in fees],
+                    fee_total=sum((amount_of(item) for item in fees), ZERO),
+                )
+            )
+    return sorted(episodes, key=lambda episode: episode.start)
 
 
 def _active_user_transactions(

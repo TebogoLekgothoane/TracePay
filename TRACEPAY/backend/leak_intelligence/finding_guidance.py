@@ -114,6 +114,7 @@ _FEE_FOCUS = {
     "interest_charges": "interest charges",
     "overdraft_fee_pattern": "overdraft fees",
     "insufficient_funds_charges": "insufficient funds charges",
+    "low_balance_debit_days": "an overdrawn balance on debit days",
     "recurring_merchant_fee_change": "a recurring merchant fee change",
     "monthly_banking_fee_trend": "the monthly banking fee trend",
     "atm_withdrawal_fee_stacking": "ATM withdrawal fee stacking",
